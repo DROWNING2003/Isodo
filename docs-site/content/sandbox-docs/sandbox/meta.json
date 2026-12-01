@@ -16,6 +16,7 @@
     "network",
     "secrets",
     "monitoring",
+    "quotas",
     "---复用环境---",
     "templates",
     "template-examples",
