@@ -1,0 +1,72 @@
+---
+title: 构建与使用模板
+description: 预装依赖和配置，为多个沙箱提供一致的启动环境。
+---
+
+## 选择基础环境
+
+平台公开提供 `debian` 和 `alpine`。需要自己的运行环境时，可以从现有模板派生，或从公开 OCI 镜像开始构建。模板可预装工具、写入配置，并指定默认工作目录或启动命令。
+
+[快速创建](/console#create)中的「模板」列表读取 E2B 的平台默认模板和当前项目模板。项目模板较多时，可以在选择器下加载更多。选中模板后，控制台按模板 ID 启动该模板的 `default` 版本。若一次新构建失败，已有可用的默认版本仍可启动。
+
+## 在控制台构建
+
+1. 打开[模板](/console#templates)，点击「新建模板」。
+2. 输入名称或带标签的名称，例如 `agent-linux:v1`。
+3. 选择现有模板或公开 OCI 镜像。可以填写 `RUN` 命令来安装依赖或准备文件。
+4. 展开「资源与启动」，按需设置 CPU、内存、最小磁盘剩余空间、启动命令和就绪检查命令。
+5. 点击「开始构建」，在「构建历史」查看状态和日志。构建可用后，选择「从此构建创建沙箱」。
+
+CPU 和内存留空时，沿用基础模板的规格。从 OCI 镜像新建时，默认使用 1 vCPU 和 512 MiB。最小磁盘剩余空间留空时使用项目默认值，填 `0` 表示无需为此额外扩容。
+
+模板构建会执行启动命令。就绪检查在退出码为 `0` 时通过，未通过时会重试。沙箱冷启动时会重新执行启动命令。派生模板将两项都留空时，沿用父模板的启动配置。填写其中任意一项会替换整组配置。
+
+直接调用 HTTP API 时，在 `POST /v3/templates` 登记 `cpuCount`、`memoryMB` 和 `minFreeDiskMb`，再向 `POST /v2/templates/{templateID}/builds/{buildID}` 提交 `startCmd` 和 `readyCmd`。 [OpenAPI 规格](/docs/openapi.yaml)
+
+## 用 JavaScript SDK 构建
+
+按 [SDK 接入指南](/docs/sandbox/sdk)安装并设置环境变量。以下示例用 Debian 构建名为 `agent-linux:v1` 的模板。
+
+```javascript
+import { Sandbox, Template } from 'e2b'
+
+const template = Template()
+  .fromTemplate('debian')
+  .runCmd('mkdir -p /opt/app && printf ready > /opt/app/status', { user: 'root' })
+  .setStartCmd('cat /opt/app/status > /tmp/agent-linux-ready', 'test -s /tmp/agent-linux-ready')
+
+await Template.build(template, 'agent-linux:v1', { cpuCount: 1, memoryMB: 512, minFreeDiskMb: 0 })
+const sandbox = await Sandbox.create('agent-linux:v1')
+try {
+  console.log((await sandbox.commands.run('cat /tmp/agent-linux-ready')).stdout)
+} finally {
+  await sandbox.kill()
+}
+```
+
+## 选择构建版本
+
+| 写法 | 作用 |
+| --- | --- |
+| `agent-linux` | 使用模板的默认标签 |
+| `agent-linux:v1` | 使用 `v1` 标签所指的构建 |
+| `agent-linux:构建ID` | 使用确切的构建 |
+
+同一个模板可以反复构建。要在自动化流程中精确复现环境，使用构建 ID，或使用团队约定不再更新的标签。用 `e2b template list` 查询模板，再用 `e2b sandbox create agent-linux:v1 --detach` 启动沙箱。
+
+## 管理版本标签
+
+1. 打开[控制台模板页](/console#templates)，在对应模板上选择「管理标签」。只读成员可以通过「查看标签」查看构建和分配历史。
+2. 点「分配标签」，输入 `stable` 等标签名并选择一个已就绪的构建。要切换已有标签的构建，打开该标签的「⋯」菜单，选择「修改指向」。
+3. 在该标签的「⋯」菜单中选择「启动沙箱」，确认配置后点「创建沙箱」。沙箱使用启动时标签指向的构建，已运行的沙箱继续使用原来的版本。
+
+`default` 可切换到另一个构建，并始终保留。删除其他标签会一并清理该标签的分配记录，构建本身仍保留。团队可以用 [OpenAPI 规格](/docs/openapi.yaml) 中的 `POST /templates/tags` 和 `DELETE /templates/tags` 自动管理标签。
+
+```typescript
+import { Template } from 'e2b'
+
+await Template.assignTags('agent-linux:v1', ['stable'])
+await Template.removeTags('agent-linux', 'stable')
+```
+
+如果已在一个运行中的沙箱里准备好状态，可以直接[保存快照](/docs/sandbox/snapshots)。

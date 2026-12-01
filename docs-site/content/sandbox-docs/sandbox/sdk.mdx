@@ -1,0 +1,74 @@
+---
+title: JavaScript 和 Python SDK
+description: 用原版 E2B SDK 创建沙箱、运行命令和读写文件。
+---
+
+先按[接入配置](/docs/sandbox/cli#原版-e2b-cli)设置 `E2B_API_URL`、`E2B_HTTP_VERSION` 和项目的 `E2B_API_KEY`。把密钥留在应用服务端。两个示例会读回同一份文件，并在完成后关闭沙箱。
+
+## JavaScript
+
+示例使用已验证的 E2B JavaScript SDK 2.64.0。
+
+```bash
+npm install e2b@2.64.0
+```
+
+保存为 `hello.mjs`，运行 `node hello.mjs`。
+
+```javascript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('debian', { timeoutMs: 300_000 })
+try {
+  await sandbox.files.write('/tmp/hello.txt', 'hello from Isodo')
+  const result = await sandbox.commands.run('cat /tmp/hello.txt')
+  console.log(result.stdout)
+} finally {
+  await sandbox.kill()
+}
+```
+
+用 `sandbox.sandboxId` 取得沙箱 ID。要在另一个进程连接同一个实例，调用 `Sandbox.connect(sandboxId)`。
+
+## Python
+
+示例使用已验证的 E2B Python SDK 2.65.0，请在项目的 Python 环境中安装。
+
+```bash
+python -m pip install 'e2b==2.65.0'
+```
+
+保存为 `hello.py`，运行 `python hello.py`。
+
+```python
+from e2b import Sandbox
+
+with Sandbox.create("debian", timeout=300) as sandbox:
+    sandbox.files.write("/tmp/hello.txt", "hello from Isodo")
+    result = sandbox.commands.run("cat /tmp/hello.txt")
+    print(result.stdout)
+```
+
+用 `sandbox.sandbox_id` 取得 ID，用 `Sandbox.connect(sandbox_id)` 重连。在 `with` 块退出时，SDK 会关闭实例。
+
+JavaScript 的 `timeoutMs` 用毫秒，Python SDK 和 HTTP API 的 `timeout` 用秒。更多实例操作见[暂停与恢复](/docs/sandbox/lifecycle)和[终端与端口预览](/docs/sandbox/access)。
+
+## 创建时传入元数据与环境变量
+
+用 `metadata` 给沙箱加标记，创建后可在控制台详情的「元数据」标签查看。用 `envs` 为沙箱内执行的命令设置环境变量。两组配置的键和值都是字符串。直接调用 `POST /v2/sandboxes` 时，环境变量字段名为 `envVars`，元数据字段名为 `metadata`。 [接口参考](/docs/sandbox/api)
+
+```javascript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('debian', {
+  metadata: { workload: 'quickstart' },
+  envs: { APP_MODE: 'test' },
+})
+
+try {
+  const result = await sandbox.commands.run('printenv APP_MODE')
+  console.log(result.stdout.trim()) // test
+} finally {
+  await sandbox.kill()
+}
+```

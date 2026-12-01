@@ -5,10 +5,10 @@ import { docsTranslations } from '@/lib/zh-cn';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Isodo 文档',
-    template: '%s | Isodo 文档',
+    default: 'Isodo 沙箱',
+    template: '%s | Isodo',
   },
-  description: 'Isodo：为 AI Agent 提供安全、持久、可授权的沙箱工作空间。',
+  description: '用 Isodo 控制台管理隔离的 Linux 环境，通过 E2B SDK 和 CLI 接入应用。',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

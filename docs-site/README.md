@@ -47,3 +47,21 @@ DNS 需要将 `docs.drowning.top` 指向 VPN 内的 `10.210.10.32`；无内部 D
 文档站通过 `/api/playground` 处理浏览器调试，目标仅允许上述 API origin 的 `/v1/` 路径，以避免跨域预检问题。API 仍校验用户在调试器中明确填写的认证信息；代理不附加服务端凭证，不转发文档 Cookie/Set-Cookie，拒绝其他来源及内部路径，请求体上限8 MiB。大文件请直接使用 API。
 
 回归命令：`node --experimental-strip-types --test lib/playground-proxy.test.mjs`（在 docs-site 目录，Node24+）。发布后检查 `/api/openapi/public` 的 servers、页面 cURL 的域名，并用未认证请求确认代理返回 API 的 JSON 认证错误而非 HTML404；不要为验证路由而直接创建业务沙箱。
+
+## 沙箱官网和文档
+
+沙箱首页复用本项目的 Fumadocs 布局及 Isodo 品牌素材。对外文档从 `content/sandbox-docs/` 加载，包含控制台、CLI、SDK 和 API 的使用方法。
+
+使用 Node.js 24 在 `docs-site` 目录运行以下命令，可构建用于 Nomad 部署的镜像。Docker 构建上下文仅需生产构建产物和公共素材。
+
+```bash
+npm ci
+npm run build
+stage=$(mktemp -d)
+mkdir -p "$stage/.next"
+cp -a .next/standalone .next/static "$stage/.next/"
+cp -a Dockerfile public "$stage/"
+docker build -t isodo/site:local "$stage"
+```
+
+Caddy 将官网、文档、站内搜索和前端资源转发给 `isodo-site`。控制台、登录和 `/docs/openapi.yaml` 由 `isodo-auth` 提供。

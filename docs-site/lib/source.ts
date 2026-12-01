@@ -2,7 +2,7 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
 const docs = defineDocs({
-  dir: 'content/docs',
+  dir: 'content/sandbox-docs',
 });
 
 export const source = loader({

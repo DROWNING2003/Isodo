@@ -1,0 +1,61 @@
+---
+title: 命令行
+description: 配置原版 E2B CLI 或已安装的 Isodo CLI，管理沙箱并连接终端。
+---
+
+## 原版 E2B CLI
+
+安装并检查版本。Isodo 已验证原版 E2B CLI 2.24.0 的创建和终端连接。
+
+```bash
+npm install -g @e2b/cli@2.24.0
+e2b --version
+```
+
+在[控制台](/console#keys)创建项目 API 密钥。把密钥注入当前环境，并设置 API 地址和 HTTP/2。
+
+```bash
+export E2B_API_URL=https://api.drowning.top
+export E2B_HTTP_VERSION=2
+export E2B_API_KEY='你的项目 API 密钥'
+```
+
+在 Bash 中执行以下命令。创建命令打印的 ID 会用于后续操作。
+
+```bash
+id=$(e2b sandbox create debian --detach --timeout 300)
+printf '%s\n' "$id"
+e2b sandbox list
+e2b sandbox connect "$id"
+# 退出终端后，结束实例
+e2b sandbox kill "$id"
+```
+
+省略 `--detach` 会创建并进入终端。查看已暂停沙箱用 `e2b sandbox list --state paused`。要暂停或恢复，用 `e2b sandbox pause "$id"` 或 `e2b sandbox resume "$id"`。
+
+## Isodo CLI 登录
+
+已经安装 `isodo` 时，可以用浏览器登录你的 Isodo 账户。
+
+```bash
+export ISODO_AUTH_URL=https://drowning.top
+export E2B_API_URL=https://api.drowning.top
+export E2B_HTTP_VERSION=2
+
+isodo auth login
+isodo auth info
+isodo project list
+```
+
+命令行显示登录链接和确认码时，在浏览器打开链接，登录、输入确认码，再回到终端选择工作区和项目。原版 E2B CLI 可以通过上一节的项目密钥直接连接 Isodo。
+
+## 终端连接失败时
+
+CLI 根据创建响应里的沙箱域名访问客体服务。若 API 能创建、列出沙箱，终端却连不上，可用共享 envd 入口重试。
+
+```bash
+export E2B_SANDBOX_URL=https://api.drowning.top/envd
+e2b sandbox connect "$id"
+```
+
+[排查问题](/docs/sandbox/troubleshooting)列出了如何区分网络、鉴权和沙箱端口错误。

@@ -1,0 +1,94 @@
+---
+title: 沙箱生命周期
+description: 创建、查询、续期、暂停、恢复和关闭沙箱。
+---
+
+## 运行和到期
+
+沙箱就绪后进入运行状态，并开始计算租约。控制台可以看到启动时间和状态。连接运行中的沙箱会按请求延长租约。实例默认在到期时关闭，也可以在创建时设置到期暂停。
+
+用 JavaScript SDK 按状态列出实例。分页器的每一次调用都返回当前页。
+
+```javascript
+import { Sandbox } from 'e2b'
+
+const sandboxes = Sandbox.list({ query: { state: ['running', 'paused'] } })
+const page = await sandboxes.nextItems()
+console.log(page.map((sandbox) => sandbox.sandboxId))
+```
+
+直接调用 API 时，用 `GET /v2/sandboxes` 查询和筛选，下一页使用响应头的 `X-Next-Token`。
+
+运行中的沙箱可在卡片的操作菜单中选择「设置剩余时间」。从保存时重新计时，原到期时间显示在对话框里。填入 `0` 会立即触发沙箱配置的到期操作。
+
+JavaScript SDK 使用 `await sandbox.setTimeout(600_000)` 把剩余时间设为 10 分钟。HTTP 使用 `POST /sandboxes/{sandboxID}/timeout`，请求体是 `{"timeout":600}`。SDK 参数是毫秒，HTTP 字段是秒。新的到期时间仍受本次执行的时长上限约束。
+
+## 暂停与恢复
+
+| 操作 | 保留内容 | 下次怎么用 |
+| --- | --- | --- |
+| 完整暂停 | 内存、文件系统和当前沙箱 ID | 按原 ID 连接。已打开的终端或网络连接需要重新建立 |
+| 仅文件系统暂停 | 文件系统和当前沙箱 ID | 按原 ID 连接，从磁盘启动 |
+| 保存模板快照 | 文件系统和可选的内存 | 用快照 ID 创建一个新沙箱 |
+| 关闭 | 历史和归档日志按服务保留期保存 | 创建新的沙箱 |
+
+下面的 JavaScript 示例按原 ID 恢复已暂停的实例。已有完整暂停检查点需要从磁盘启动时，可以给 `Sandbox.connect` 传入 `{ onResume: 'reboot' }`。
+
+```javascript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('debian')
+await sandbox.files.write('/tmp/status.txt', 'ready')
+await sandbox.pause({ mode: 'filesystem' })
+
+const restored = await Sandbox.connect(sandbox.sandboxId, { timeoutMs: 600_000 })
+try {
+  console.log(await restored.files.read('/tmp/status.txt'))
+} finally {
+  await restored.kill()
+}
+```
+
+HTTP 调用使用 `POST /sandboxes/{sandboxID}/pause` 和 `POST /v2/sandboxes/{sandboxID}/connect`。暂停时传 `{"memory":false}` 只保存文件系统。恢复时同一字段指定从磁盘冷启动。连接返回 `200` 表示连接了运行实例，`201` 表示恢复成功。
+
+在[沙箱列表](/console#sandboxes)可直接暂停或恢复。恢复时可设置这次运行的时间，默认 300 秒。「从文件系统重启」会沿用沙箱 ID 和磁盘上的文件，并重新启动系统。
+
+## 复制运行中的沙箱
+
+在[沙箱列表](/console#sandboxes)或沙箱详情页的操作菜单中选择「复制沙箱」。填写副本数量和运行时间，创建后可以点击成功项的沙箱 ID，进入该副本的详情页。一次请求可以部分成功，失败项会显示各自的原因。
+
+原沙箱会短暂停顿以保存检查点，并继续使用原 ID 和到期时间。副本继承检查点中的内存和文件，各自使用新的沙箱 ID 和运行时间。每个副本都会占用一个项目沙箱名额。
+
+```typescript
+const copies = await sandbox.fork({
+  count: 2,
+  timeoutMs: 300_000,
+  requestTimeoutMs: 190_000,
+})
+
+for (const result of copies) {
+  if (result instanceof Error) console.error(result.message)
+  else console.log(result.sandboxId)
+}
+```
+
+HTTP 使用 `POST /sandboxes/{sandboxID}/fork`，请求体例如 `{"count":2,"timeout":300}`。`timeout` 单位为秒，表示副本就绪后的运行时间。成功收到批次结果时返回 `201`，数组里的每一项分别包含 `sandbox` 或 `error`。
+
+## 到期暂停和自动恢复
+
+创建时可把超时动作设置为 `pause`，并用 `autoResume` 让授权流量唤醒保存了健康完整检查点的实例。仅文件系统检查点需要显式连接才能恢复。
+
+在[创建沙箱](/console#create)中，可选择到期关闭、完整暂停或仅保留文件系统。选择完整暂停后，可以开启自动恢复。右侧会随配置更新 E2B CLI 或 HTTP 命令。
+
+```javascript
+const sandbox = await Sandbox.create('debian', {
+  timeoutMs: 300_000,
+  lifecycle: { onTimeout: 'pause', autoResume: true },
+})
+```
+
+## 暂停保留期限
+
+创建沙箱时可填写暂停后的保留时长，最短一小时。已暂停的沙箱可以在沙箱卡片的操作菜单中选择「编辑保留期限」。修改后从保存时重新计时。留空会持续保留，直到手动关闭或再次修改。
+
+HTTP 创建请求使用 `pausedRetentionSeconds`。已有沙箱通过 `PUT /sandboxes/{sandboxID}/paused-retention` 修改，传 `{"pausedRetentionSeconds":null}` 清除期限。沙箱列表和详情中的 `expiresAt` 是预计回收时间。见 [OpenAPI 规格](/docs/openapi.yaml)。

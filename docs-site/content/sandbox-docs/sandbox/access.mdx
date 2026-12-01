@@ -1,0 +1,97 @@
+---
+title: 终端、文件和端口
+description: 连接交互式终端、读取文件和访问沙箱里的 HTTP 服务。
+---
+
+## 执行命令和交互式终端
+
+- 在[沙箱管理](/console#sandboxes)里点击运行中的沙箱，打开「终端」，再点「连接终端」。终端使用当前登录账号的项目权限，支持交互输入、退出和自动调整窗口大小。
+- 点「断开」可以离开终端，沙箱内的 shell 继续运行。刷新页面或在同一个浏览器标签页返回后，点「重新连接」即可接回原来的 shell。点「结束终端」或输入 `exit` 会终止这个 shell。
+- 执行一条命令并读取返回值，用 SDK 的 `sandbox.commands.run()`。
+- 进入交互式终端，用 `e2b sandbox connect "$id"`。终端可传入按键、改变大小和运行需要交互的程序。
+- 从自己的应用管理伪终端，用 SDK 的 `sandbox.pty`。连接既有 PTY 时使用同一个沙箱和进程标识。
+
+## 读写文件
+
+打开[沙箱管理](/console#sandboxes)，点击运行中的沙箱，再打开「文件系统」。可进入子目录、新建文件夹、上传、下载、重命名和删除。文件操作要求当前账号有项目写入权限，单次上传请求大小上限为 64 MiB。
+
+JavaScript SDK 的 `sandbox.files.write(path, data)` 和 `sandbox.files.read(path)` 操作客体文件。用 `sandbox.files.list(path)` 获取目录内容。SDK 会自动为文件与进程请求附上客体访问凭据。文件跨重启保留的范围由[暂停和快照模式](/docs/sandbox/lifecycle#暂停与恢复)决定。
+
+### 分享文件链接
+
+在运行中沙箱的「文件系统」打开文件右侧的「⋯」菜单，选择「分享下载链接」。设置有效期后点「生成链接」，再点「复制链接」。收到链接的人可直接下载这个文件。链接仅在沙箱运行且有效期内可用。
+
+用原版 E2B SDK 生成链接时，在当前进程取消 `E2B_SANDBOX_URL`，让 SDK 使用沙箱自己的域名。下面的下载和上传示例都使用 60 秒有效期。
+
+```typescript
+const download = await sandbox.downloadUrl('/home/user/report.txt', {
+  useSignatureExpiration: 60,
+})
+const response = await fetch(download)
+if (!response.ok) throw new Error(`下载失败（${response.status}）`)
+const report = await response.text()
+
+const upload = await sandbox.uploadUrl('/home/user/upload.txt', {
+  useSignatureExpiration: 60,
+})
+const form = new FormData()
+form.append('file', new Blob(['hello']), 'upload.txt')
+const result = await fetch(upload, { method: 'POST', body: form })
+if (!result.ok) throw new Error(`上传失败（${result.status}）`)
+```
+
+## 预览 HTTP 服务
+
+1. 先让应用在沙箱内监听目标端口，例如 `8000`。
+2. 在[沙箱管理](/console#sandboxes)点开运行中的沙箱，选择「配置 → 端口预览」。填入应用端口，复制地址或请求命令。地址使用 E2B 的 `https://<port>-<sandboxID>.<domain>` 格式。
+3. 公开访问已启用时，可以点「打开预览」。平台默认要求流量令牌，可用 SDK 的 `Sandbox.create()` 或 `Sandbox.connect()` 返回的 `trafficAccessToken` 设置命令里的 `E2B_TRAFFIC_ACCESS_TOKEN`。
+
+用 SDK 访问同一个应用时，调用 `getHost()` 生成主机名。
+
+```javascript
+const url = `https://${sandbox.getHost(8000)}`
+const response = await fetch(url, {
+  headers: { 'E2B-Traffic-Access-Token': sandbox.trafficAccessToken },
+})
+console.log(response.status)
+```
+
+`E2B_API_KEY` 用于管理项目资源，应用端口使用这个沙箱专用的流量令牌。访问失败时先查看 `502` 的具体错误信息，然后确认沙箱仍在运行、应用监听的是同一个端口。
+
+## 创建沙箱时设置网络
+
+打开「快速创建」，展开「网络设置」。公网出站控制沙箱能访问哪些地址，公开访问控制外部请求是否需要流量令牌。 [快速创建](/console#create)
+
+- **出站地址。** 允许列表 `allowOut` 接受 IPv4、CIDR 网段和域名，拒绝列表 `denyOut` 接受 IPv4 和 CIDR。两者重叠时优先允许。按域名放行前，要关闭公网出站，或在拒绝列表中加入 `0.0.0.0/0`。
+- **域名规则 DNS。** `allowOut` 含域名时，`dnsServers` 用来放行沙箱访问指定的 IPv4 DNS 服务器。使用默认设置会放行 `8.8.8.8`，选择「不添加 DNS 例外」会发送 `[]`。沙箱通过 `/etc/resolv.conf` 选择 DNS 服务器。
+- **公开访问与本地端口转发。** `allowPublicTraffic: false` 要求流量令牌。平台策略决定是否允许开启公开访问。Isodo 提供 `exposeLocalhostPorts`，用来控制代理是否能连接沙箱内只监听 `127.0.0.1` 的服务。
+- **请求 Host 与 HTTPS 端口。** `maskRequestHost` 覆盖代理转发给应用的 `Host`，可用 `${PORT}` 引用请求中的沙箱端口。`httpsPorts` 指定代理通过 HTTPS 连接哪些沙箱端口。
+
+使用 `POST /v2/sandboxes` 提交配置。 [OpenAPI 规格](/docs/openapi.yaml)
+
+```json
+{
+  "templateID": "debian",
+  "allow_internet_access": false,
+  "network": {
+    "allowPublicTraffic": false,
+    "exposeLocalhostPorts": false,
+    "allowOut": ["192.0.2.10", "api.example.com"],
+    "dnsServers": ["198.51.100.53"],
+    "maskRequestHost": "app.example.com",
+    "httpsPorts": [8443]
+  }
+}
+```
+
+## 查看网络和挂载配置
+
+在[沙箱管理](/console#sandboxes)点开实例，再选择详情的「配置」标签。可查看公网出站、公开访问、允许或拒绝的目的地址，以及沙箱端口的 HTTPS 设置。已挂载持久卷时，这里也会列出卷名和沙箱内的挂载路径。公开访问开关表示入口对访问令牌的要求，应用仍需在对应端口运行。
+
+接口 `GET /sandboxes/{sandboxID}` 返回同一实例的配置。`allowInternetAccess` 缺省或为 `null` 表示未显式设置，`network` 提供网络参数，`volumeMounts` 中每项的 `name` 和 `path` 分别是卷名和沙箱内路径。 [接口参考](/docs/sandbox/api)
+
+## 更新运行中沙箱的出站规则
+
+在运行中的沙箱打开「配置 → 网络 → 编辑出站规则」。保存会立即更新同一个沙箱的公网出站、允许和拒绝地址、DNS 例外。控制台会保留已有出站代理和请求头规则。此操作需要项目写入权限。
+
+使用 SDK 或 HTTP API 时，可向 `PUT /sandboxes/{sandboxID}/network` 提交出站策略。`allowOut`、`denyOut`、`dnsServers` 和 `allow_internet_access` 写在请求最外层。原生接口可以替换整组出站配置，提交时带上要保留的代理和请求头规则。 [OpenAPI 规格](/docs/openapi.yaml)

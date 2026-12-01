@@ -1,0 +1,53 @@
+---
+title: 日志、指标和历史
+description: 查看单个沙箱的使用情况和项目用量，排查运行异常。
+---
+
+## 查看一个沙箱
+
+在[沙箱管理](/console#sandboxes)里点击沙箱卡片进入详情。选择「监控」查看 CPU、内存和磁盘采样，或选择「日志」查看运行节点事件和客体串口输出。日志可以按最低级别及内容筛选并加载更早的记录。内容搜索区分大小写。
+
+运行中的沙箱约每 5 秒采样一次。指标最多保留 7 天，短于首次采样的任务可能没有指标。命令标准输出和 PTY 输出由对应的 SDK 或终端流读取。
+
+通过命令行查看同一个实例。
+
+```bash
+e2b sandbox metrics "$id" --follow
+e2b sandbox logs "$id" --follow
+```
+
+## 查已关闭的沙箱
+
+在[沙箱历史](/console#history)可以查看项目里的创建、暂停、恢复和关闭事件。筛选「关闭」，点击对应记录的「日志」，可以查看保留期内已经归档的输出。继续使用同一个沙箱 ID 查询指标和历史。
+
+## 查整个项目
+
+[用量统计](/console#usage)显示并发沙箱数和启动速率，可以选择最近 1 小时、24 小时或 7 天。[项目额度](/console#quota)显示项目允许使用的资源上限。遇到创建失败或 `429` 时，可以对照项目用量和 API 返回的错误再重试。
+
+## 接收沙箱事件 Webhook
+
+让自己的 HTTPS 服务接收沙箱事件。用项目 API 密钥注册订阅，选择要接收的事件，并为接收端设置同一个签名密钥。示例订阅创建和关闭事件。
+
+```js
+const response = await fetch('https://api.drowning.top/events/webhooks', {
+  method: 'POST',
+  headers: {
+    'X-API-Key': process.env.E2B_API_KEY,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    name: 'Sandbox lifecycle',
+    url: process.env.WEBHOOK_URL,
+    enabled: true,
+    events: ['sandbox.lifecycle.created', 'sandbox.lifecycle.killed'],
+    signatureSecret: process.env.WEBHOOK_SIGNATURE_SECRET,
+  }),
+})
+if (response.status !== 201) throw new Error(`Webhook 注册失败（${response.status}）`)
+const { id } = await response.json()
+console.log(id)
+```
+
+接收端用原始请求正文和 `e2b-signature` 校验签名，处理成功后返回 `2xx`。同一事件最多投递三次，每次的 `e2b-delivery-id` 不同，应按正文中的 `id` 去重。 [E2B 签名验证](https://docs.e2b.dev/sandbox/lifecycle-events-webhooks#webhook-verification)
+
+使用 `GET /events/webhooks/{webhookID}/deliveries` 查询投递历史，或调用 `GET /events/webhooks/{webhookID}/stats` 查看成功和失败次数。 [OpenAPI 规格](/docs/openapi.yaml)

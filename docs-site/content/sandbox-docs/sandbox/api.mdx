@@ -1,0 +1,42 @@
+---
+title: API 密钥与接口参考
+description: 管理项目密钥，查看 Isodo 的 E2B 兼容 HTTP 接口。
+---
+
+## 创建项目 API 密钥
+
+1. 登录[控制台](/console#keys)，选择项目并打开「API 密钥」。
+2. 创建一个带名称的密钥，复制完整值到服务端的凭据存储。
+3. 调用 API 时将密钥传入 `X-API-Key`，或通过 `E2B_API_KEY` 提供给 SDK 和 CLI。
+
+创建时可以查看完整密钥，列表仅显示掩码。重命名会保留密钥值。撤销后，所有使用该密钥的请求会被拒绝。
+
+## 发出一次请求
+
+控制面入口是 `https://api.drowning.top`。设置好项目密钥后，用下面的命令查询运行实例。
+
+```bash
+curl -fsS 'https://api.drowning.top/v2/sandboxes?state=running&limit=10' \
+  -H "X-API-Key: ${E2B_API_KEY}"
+```
+
+查询需要继续翻页时，读取响应的 `X-Next-Token`，在下一次请求的 `nextToken` 参数里传回。成功创建返回 `201` 和 `sandboxID`。要延长运行租约或恢复暂停实例，可以用同一个 ID 调用连接接口。
+
+## 常用接口
+
+| 功能 | 接口 |
+| --- | --- |
+| 创建沙箱 | `POST /v2/sandboxes` |
+| 列出沙箱 | `GET /v2/sandboxes` |
+| 查询沙箱 | `GET /sandboxes/{sandboxID}` |
+| 连接或恢复 | `POST /v2/sandboxes/{sandboxID}/connect` |
+| 暂停 | `POST /sandboxes/{sandboxID}/pause` |
+| 终止 | `DELETE /sandboxes/{sandboxID}` |
+| 列出平台模板 | `GET /default-templates` |
+| 创建快照 | `POST /sandboxes/{sandboxID}/snapshots` |
+| 列出快照 | `GET /snapshots` |
+| 查询指标 | `GET /sandboxes/{sandboxID}/metrics` |
+| 查询日志 | `GET /v2/sandboxes/{sandboxID}/logs` |
+| 查询项目沙箱事件 | `GET /events/sandboxes` |
+
+[查看 OpenAPI 规格](/docs/openapi.yaml)可核对完整请求参数、响应和错误结构。针对实际返回的错误，可参照[排查问题](/docs/sandbox/troubleshooting)。

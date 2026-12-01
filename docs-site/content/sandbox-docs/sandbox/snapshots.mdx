@@ -1,0 +1,36 @@
+---
+title: 保存和使用快照
+description: 保存运行中沙箱的文件或内存，并从快照启动新沙箱。
+---
+
+## 保存快照
+
+在[沙箱管理](/console#sandboxes)找到运行中的源沙箱，打开该行的「⋯」菜单并选择「创建快照」，再选择要保存的内容。
+
+| 内容 | 创建后的新沙箱 |
+| --- | --- |
+| 内存和文件系统 | 恢复捕获时的内存和文件 |
+| 仅文件系统 | 带着已保存的文件，从磁盘启动 |
+
+快照完成后，源沙箱继续运行。要把相同的环境提供给多个任务，可以重复用同一快照创建实例。要停下后继续用原沙箱，见[暂停与恢复](/docs/sandbox/lifecycle)。
+
+## 从快照启动
+
+在[快照](/console#snapshots)中选择「从快照创建」。可以用标签启动指定版本，也可以直接使用 SDK 返回的 `snapshotId`。
+
+```javascript
+const snapshot = await sandbox.createSnapshot({ name: 'workspace:v1' })
+const copy = await Sandbox.create(snapshot.snapshotId)
+```
+
+用原版 CLI 保存和查看当前沙箱的快照。
+
+```bash
+e2b sandbox snapshot create "$id" --name workspace:v1
+e2b sandbox snapshot list "$id"
+e2b sandbox create workspace:v1 --detach
+```
+
+## 查询和删除
+
+快照按项目可见。使用[快照页](/console#snapshots)或 `GET /snapshots` 查询。删除整个快照前，先关闭仍使用该快照的运行中或暂停沙箱。删除整个快照也会移除它的所有标签。

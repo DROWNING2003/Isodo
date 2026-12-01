@@ -1,0 +1,20 @@
+{
+  "title": "沙箱",
+  "defaultOpen": true,
+  "pages": [
+    "---开始使用---",
+    "quickstart",
+    "cli",
+    "sdk",
+    "---运行沙箱---",
+    "lifecycle",
+    "access",
+    "monitoring",
+    "---复用环境---",
+    "templates",
+    "snapshots",
+    "---开发参考---",
+    "api",
+    "troubleshooting"
+  ]
+}
