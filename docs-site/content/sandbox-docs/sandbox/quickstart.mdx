@@ -16,9 +16,11 @@ description: 登录 Isodo 控制台，启动一个 Debian 沙箱并连接终端�
 
 `alpine` 也可以作为起点。要安装依赖的项目可以在[模板](/docs/sandbox/templates)页准备自己的启动环境。
 
+如果沙箱需要访问 OpenAI 或其他要求凭证的 HTTPS 服务，在创建前配置[密钥注入](/docs/sandbox/secrets)。
+
 ## 3. 在终端验证
 
-在[API 密钥](/console#keys)创建并保存项目密钥，按[命令行](/docs/sandbox/cli)的步骤安装和配置 E2B CLI。通过刚才复制的沙箱 ID 连接。
+在[API 密钥](/console#keys)创建并保存用于连接 Isodo 的 API Key，按[命令行](/docs/sandbox/cli)的步骤安装和配置 E2B CLI。通过刚才复制的沙箱 ID 连接。
 
 ```bash
 read -r -p '沙箱 ID: ' SANDBOX_ID

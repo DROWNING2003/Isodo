@@ -1,0 +1,32 @@
+---
+title: Python、Node.js 和 Ubuntu 模板
+description: 从常用 Linux 镜像构建项目自己的可复用模板。
+---
+
+打开[模板](/console#templates) →「新建模板」，选一个构建预设，确认名称后点击「开始构建」。在构建历史看到「就绪」后，即可用该模板启动沙箱。
+
+| 预设 | 基础镜像 | 启动后的验证命令 |
+| --- | --- | --- |
+| Python 3.12 | `python:3.12-slim-bookworm` | `python --version` |
+| Node.js 22 | `node:22-bookworm-slim` | `node --version` |
+| Ubuntu 24.04 | `ubuntu:24.04` | `cat /etc/os-release` |
+
+镜像需要有 `linux/arm64` 版本。Python 预设适合脚本任务，可在构建阶段用 `pip` 加入依赖。Node.js 预设适合 Web 服务，可在启动后通过[端口预览](/docs/sandbox/access)访问。Ubuntu 预设提供通用 Linux 用户空间。
+
+## 用 SDK 构建 Python 模板
+
+先按 [SDK 指南](/docs/sandbox/sdk)设置 API 地址和项目凭证。
+
+```javascript
+import { Sandbox, Template } from 'e2b'
+
+await Template.build(Template().fromImage('python:3.12-slim-bookworm'), 'python-3-12')
+const sandbox = await Sandbox.create('python-3-12')
+try {
+  console.log((await sandbox.commands.run('python --version')).stdout)
+} finally {
+  await sandbox.kill()
+}
+```
+
+为生产构建固定镜像摘要或模板构建 ID，可以在以后启动时复用同一份环境。 [构建、日志与标签](/docs/sandbox/templates)

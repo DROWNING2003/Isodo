@@ -1,0 +1,26 @@
+---
+title: 在沙箱中运行 MCP
+description: 用 E2B SDK 启动内置 MCP 网关，获取访问地址和令牌。
+---
+
+创建沙箱时传入 `mcp` 配置，平台会为实例启动 MCP 网关。以下示例启用 Sequential Thinking。先完成 [SDK 接入](/docs/sandbox/sdk)，再安装 MCP 客户端 `npm install @modelcontextprotocol/sdk`。
+
+```javascript
+import { Sandbox } from 'e2b'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+
+const sandbox = await Sandbox.create({ mcp: { sequentialthinking: {} } })
+const client = new Client({ name: 'isodo-example', version: '1' })
+try {
+  const token = await sandbox.getMcpToken()
+  await client.connect(new StreamableHTTPClientTransport(new URL(sandbox.getMcpUrl()), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }))
+  console.log(await client.listTools())
+} finally {
+  try { await client.close() } finally { await sandbox.kill() }
+}
+```
+
+客户端需要在实例运行期间使用网关 URL，并发送 `Authorization: Bearer <token>`。令牌应留在应用服务端，避免写入日志或网页。用完关闭沙箱，网关也会随实例关闭。 [沙箱生命周期](/docs/sandbox/lifecycle)

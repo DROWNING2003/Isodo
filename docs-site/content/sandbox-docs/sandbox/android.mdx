@@ -1,0 +1,15 @@
+---
+title: Android 工作负载
+description: 了解当前沙箱的 Android 运行能力和构建工具限制。
+---
+
+当前平台提供 Linux 沙箱。实际检查了 `debian` 默认模板，客体架构为 ARM64，未提供 `/dev/kvm`、`/dev/binder` 或 binderfs。
+
+| 需求 | 当前情况 |
+| --- | --- |
+| 运行带硬件加速的 Android Emulator | 当前沙箱缺少所需的 KVM 设备 |
+| 运行依赖 Linux Binder 的 Android 容器 | 当前客体未提供 Binder 设备 |
+| 构建 APK | 需要验证 JDK、Gradle 与 Android SDK 构建工具均支持客体架构。平台目前未发布已验证的 Android 构建模板 |
+| 纯软件模拟 | 当前环境尚未验证 |
+
+Android Emulator 在 Linux 上通过 KVM 实现硬件加速。需要跑 Android UI 测试时，可以把构建和设备测试作为两个步骤，在具备 KVM 的机器或真实设备上执行测试。 [Android Emulator 加速文档](https://developer.android.com/studio/run/emulator-acceleration)

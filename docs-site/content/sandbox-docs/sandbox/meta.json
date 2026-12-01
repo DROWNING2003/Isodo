@@ -9,11 +9,15 @@
     "---运行沙箱---",
     "lifecycle",
     "access",
+    "secrets",
     "monitoring",
     "---复用环境---",
     "templates",
+    "template-examples",
     "snapshots",
     "---开发参考---",
+    "mcp",
+    "android",
     "api",
     "troubleshooting"
   ]
