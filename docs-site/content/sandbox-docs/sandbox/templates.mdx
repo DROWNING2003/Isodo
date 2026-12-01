@@ -76,3 +76,17 @@ await Template.removeTags('agent-linux', 'stable')
 ## 重建与缓存
 
 将依赖安装放在复制项目源代码之前，可以在应用代码变化时复用更早的构建层。用 OCI 镜像构建时，可用 `@sha256:…` 固定基础镜像版本。排查缓存影响时，用 `Template.build(template, name, { skipCache: true })` 提交干净构建，并在「构建历史」核对实际使用的镜像和失败步骤。
+
+## 构建失败时
+
+打开「构建历史」，选择失败的构建，查看最后一个失败的步骤。日志中的构建 ID 可用于和管理员一起定位问题。
+
+| 日志提示 | 检查方法 |
+| --- | --- |
+| 找不到镜像或软件包 | 确认镜像包含 `linux/arm64` 版本，安装源支持 HTTPS，构建节点能够访问该源 |
+| `OCI root filesystem exceeds build storage limits` | 从 Debian 或其他较小的基础模板开始，只安装需要的包 |
+| `Build storage is full` | 构建节点空间不足。把构建 ID 发给管理员，释放空间后提交新构建 |
+| `COPY` 上传过大 | 分批复制，每个上传归档控制在 16 MiB 以内 |
+| 就绪检查失败 | 检查启动命令是否正确，在沙箱内手动执行就绪检查并确认退出码为 `0` |
+
+脚本需要依赖下载时，可先在外部下载对应架构的安装包，再用 SDK 的 `copy()` 上传并离线安装。 [项目额度](/docs/sandbox/quotas)
