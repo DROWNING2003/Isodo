@@ -1,6 +1,6 @@
 ---
 title: 默认模板与选型
-description: 选择现成的 Linux、Python、Node.js、Ruby、PHP 或 MCP 环境，并从公开镜像派生自己的模板。
+description: 根据任务选择默认模板，或从现有模板和公开镜像构建自己的环境。
 ---
 
 ## 直接启动默认模板
@@ -18,7 +18,9 @@ description: 选择现成的 Linux、Python、Node.js、Ruby、PHP 或 MCP 环�
 | `node-typescript-22` | 编译 TypeScript，使用 Node.js 22 执行输出 | `tsc --version` |
 | `ruby-3-4` | Ruby 脚本、Gem 依赖 | `ruby --version` |
 | `php-8-4` | PHP 脚本和开发，预装 PHP CLI | `php --version` |
+| `lua-5-4` | Lua 脚本和轻量任务 | `lua5.4 -e 'print(2 + 3)'` |
 | `debian-sqlite` | 查询本地 SQLite 文件和运行 SQL 脚本 | `sqlite3 :memory: 'select 2 + 3;'` |
+| `debian-redis` | 在沙箱内测试 Redis 缓存和键值存储 | `redis-server --version` |
 | `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
 | `android-apk-tools` | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
 | `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
@@ -29,6 +31,22 @@ description: 选择现成的 Linux、Python、Node.js、Ruby、PHP 或 MCP 环�
 curl --http2 -fsS "$E2B_API_URL/default-templates" -H "X-API-Key: $E2B_API_KEY"
 e2b sandbox create python-3-12 --detach
 ```
+
+## 在沙箱里运行 Redis
+
+用 `debian-redis` 创建沙箱。在终端启动一个只有当前沙箱能访问的 Redis 进程，并测试读写。
+
+```bash
+work=$(mktemp -d)
+socket="$work/redis.sock"
+redis-server --port 0 --unixsocket "$socket" --daemonize yes \
+  --pidfile "$work/redis.pid" --logfile "$work/redis.log" --save "" --appendonly no
+redis-cli -s "$socket" set isodo ready
+redis-cli -s "$socket" get isodo
+redis-cli -s "$socket" shutdown nosave
+```
+
+读回的值为 `ready`。示例关闭了持久化，适合一次性测试。
 
 ## 构建项目模板
 
