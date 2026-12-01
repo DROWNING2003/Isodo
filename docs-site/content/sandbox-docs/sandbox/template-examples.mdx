@@ -13,9 +13,12 @@ description: 选择现成的 Linux、Python、Node.js、Ruby、PHP 或 MCP 环�
 | `alpine`（也可用 `base`） | 轻量 Shell 任务和 apk 软件包 | `cat /etc/alpine-release` |
 | `python-3-12` | Python 脚本与 pip 依赖 | `python --version` |
 | `python-data-3-12` | Python 3.12 和 NumPy，适合矩阵计算和 CSV 数据处理 | `python -c "import numpy; print(numpy.__version__)"` |
+| `python-web-3-12` | Python 3.12、FastAPI 和 Uvicorn，适合运行 HTTP 服务 | `python -m uvicorn --version` |
 | `node-22` | JavaScript 脚本与 Web 服务 | `node --version` |
+| `node-typescript-22` | 编译 TypeScript，使用 Node.js 22 执行输出 | `tsc --version` |
 | `ruby-3-4` | Ruby 脚本、Gem 依赖 | `ruby --version` |
 | `php-8-4` | PHP 脚本和开发，预装 PHP CLI | `php --version` |
+| `debian-sqlite` | 查询本地 SQLite 文件和运行 SQL 脚本 | `sqlite3 :memory: 'select 2 + 3;'` |
 | `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
 | `android-apk-tools` | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
 | `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
