@@ -41,3 +41,5 @@ aapt dump badging "$work/probe.apk"
 ```
 
 可在输出中找到 `org.isodo.probe`。这个示例覆盖清单和资源打包。构建实际应用时，还需要按项目的 `compileSdk`、JDK 与 Android Gradle Plugin 版本验证 ARM64 工具链。 [Debian ARM64 aapt](https://packages.debian.org/trixie/arm64/aapt) · [Android 命令行构建指南](https://developer.android.com/build/building-cmdline)
+
+要取回 APK，在执行打包命令的同一个终端运行 `printf '%s\n' "$work"` 获取目录。然后在沙箱详情打开「文件」，进入该目录并下载 `probe.apk`。也可用 JavaScript SDK 的 `sandbox.files.read(path, { format: 'bytes' })` 读取文件字节。 [文件与目录](/docs/sandbox/filesystem)
