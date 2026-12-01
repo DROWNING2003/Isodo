@@ -1,9 +1,9 @@
 ---
-title: Android 工作负载
+title: Android APK 打包
 description: 了解当前沙箱的 Android 运行能力和构建工具限制。
 ---
 
-当前平台提供 Linux 沙箱。已在 dc1 的 `debian` 默认模板里确认，客体运行 ARM64 Debian 13，未提供 `/dev/kvm`、`/dev/binder` 或 binderfs。
+在[默认模板](/console#templates)选择 `android-apk-tools`。这个模板基于 ARM64 Debian 13，预装了 `aapt` 和 Android 框架资源。已验证在关闭公网出站的情况下也能打包最小 APK。
 
 | 需求 | 当前情况 |
 | --- | --- |
@@ -26,14 +26,7 @@ grep -w binder /proc/filesystems
 
 ## 验证 APK 资源打包
 
-用启用了公网出站的 Debian 沙箱。在客体中以 root 安装 Debian 13 提供的工具与框架资源。
-
-```bash
-apt-get update
-apt-get install --no-install-recommends aapt android-framework-res
-```
-
-创建只包含清单的最小 APK，并读回包名。
+从 `android-apk-tools` 创建沙箱。在[终端](/docs/sandbox/access)执行以下命令，创建只包含清单的最小 APK，再读回包名。
 
 ```bash
 work=$(mktemp -d)

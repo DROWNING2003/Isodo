@@ -1,0 +1,52 @@
+---
+title: 运行一个 HTTP 服务
+description: 用 Python 模板启动服务，从沙箱外访问，并在任务完成后清理。
+---
+
+这个示例将一份 HTML 写入沙箱，在 `8000` 端口提供访问。可以在控制台完成，也可以用原版 E2B JavaScript SDK 自动执行。
+
+## 在控制台运行
+
+1. 在[快速创建](/console#create)选择 `python-3-12`，保留默认到期操作「关闭沙箱」。仅当你希望任何拿到预览地址的人都能访问时，才在「网络设置」开启「公开访问」。
+2. 创建后打开沙箱详情，在「终端」连接并执行以下命令。
+
+   ```bash
+   mkdir -p /tmp/isodo-site
+   printf '<h1>Hello from Isodo</h1>\n' > /tmp/isodo-site/index.html
+   python -m http.server 8000 --bind 0.0.0.0 --directory /tmp/isodo-site
+   ```
+
+3. 在实例的「配置 → 端口预览」填 `8000`。若已开启公开访问，点「打开预览」。私人服务使用同一处提供的请求命令和流量令牌。 [查看流量令牌用法](/docs/sandbox/access#预览-http-服务)
+4. 在「沙箱管理」关闭实例。只想结束 HTTP 服务时，在终端按 `Ctrl+C`。
+
+## 用 JavaScript SDK 运行
+
+按 [SDK 指南](/docs/sandbox/sdk)配置好 API 地址和项目凭证，通过流量令牌访问私人服务。
+
+```javascript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('python-3-12', {
+  network: { allowPublicTraffic: false },
+})
+try {
+  await sandbox.files.write('/tmp/isodo-site/index.html', '<h1>Hello from Isodo</h1>')
+  await sandbox.commands.run('python -m http.server 8000 --bind 0.0.0.0 --directory /tmp/isodo-site', {
+    background: true,
+  })
+  await sandbox.commands.run(`for i in $(seq 1 20); do
+    python -c 'import socket; socket.create_connection(("127.0.0.1", 8000), 1).close()' 2>/dev/null && exit 0
+    sleep 0.5
+  done; exit 1`)
+
+  const response = await fetch(`https://${sandbox.getHost(8000)}`, {
+    headers: { 'E2B-Traffic-Access-Token': sandbox.trafficAccessToken },
+  })
+  if (!response.ok) throw new Error(`访问服务失败（${response.status}）`)
+  console.log(await response.text())
+} finally {
+  await sandbox.kill()
+}
+```
+
+如果沙箱内的命令成功，但外部访问失败，先确认流量令牌属于当前沙箱，再核对预览地址里的端口和沙箱 ID。 [网络故障排查](/docs/sandbox/troubleshooting)

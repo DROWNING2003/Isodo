@@ -1,6 +1,6 @@
 ---
 title: 默认模板与选型
-description: 选择现成的 Linux、Python、Node.js 或 MCP 环境，并从公开镜像派生自己的模板。
+description: 选择现成的 Linux、Python、Node.js、Ruby 或 MCP 环境，并从公开镜像派生自己的模板。
 ---
 
 ## 直接启动默认模板
@@ -13,7 +13,9 @@ description: 选择现成的 Linux、Python、Node.js 或 MCP 环境，并从公
 | `alpine`（也可用 `base`） | 轻量 Shell 任务和 apk 软件包 | `cat /etc/alpine-release` |
 | `python-3-12` | Python 脚本与 pip 依赖 | `python --version` |
 | `node-22` | JavaScript 脚本与 Web 服务 | `node --version` |
+| `ruby-3-4` | Ruby 脚本、Gem 依赖 | `ruby --version` |
 | `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
+| `android-apk-tools` | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
 | `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
 
 平台模板和资源规格以控制台实时列表为准。按[接入配置](/docs/sandbox/cli#原版-e2b-cli)设置环境变量后，也可以在终端查询列表并启动。
@@ -34,6 +36,8 @@ e2b sandbox create python-3-12 --detach
 | Ubuntu 24.04 | `ubuntu:24.04` |
 
 镜像需要有 `linux/arm64` 版本。Isodo 的 Python 模板预装 Python 和 pip。E2B 的 `code-interpreter-v1` 还定义了 Jupyter 和解释器服务，`desktop` 预装图形桌面，需要单独构建和验证。 [E2B Code Interpreter 源码](https://github.com/e2b-dev/code-interpreter) · [E2B Desktop](https://github.com/e2b-dev/desktop)
+
+Android 开发可从 `android-apk-tools` 开始验证 APK 打包。需要启动模拟器或做 UI 测试时，先核对运行限制。 [Android APK 打包](/docs/sandbox/android)
 
 ## 用 SDK 构建 Python 模板
 

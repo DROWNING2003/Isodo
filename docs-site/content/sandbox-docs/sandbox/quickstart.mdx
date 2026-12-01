@@ -11,7 +11,7 @@ description: 登录 Isodo 控制台，启动一个 Debian 沙箱并连接终端�
 
 1. 在「沙箱管理」点击「创建沙箱」，打开[快速创建](/console#create)。
 2. 模板选 `debian`，运行时长填 `300` 秒。
-3. 如需传入配置，展开「元数据与环境变量」。点「添加元数据」可填写 `workload` 和 `quickstart`，点「添加环境变量」可填写 `APP_MODE` 和 `test`。命令预览和复制的命令用 `REPLACE_ME` 表示环境变量的值。
+3. 如需传入配置，直接点「添加环境变量」，例如键填 `APP_MODE`，值填 `test`。如需标记沙箱，在「元数据」中添加 `workload=quickstart`。
 4. 点击「创建沙箱」。在成功提示里点「查看沙箱」，确认状态为「运行中」，复制沙箱 ID。若填过元数据，可在详情的「元数据」标签查看。
 
 需要开箱即用的 Python 或 Node.js 时，可以选 `python-3-12` 或 `node-22`。其他环境见[默认模板与选型](/docs/sandbox/template-examples)。
