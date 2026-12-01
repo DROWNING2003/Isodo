@@ -1,0 +1,49 @@
+---
+title: 网络与出站策略
+description: 控制沙箱可访问的地址，并配置对外预览和请求转发规则。
+---
+
+## 只允许访问指定域名
+
+在[快速创建](/console#create)展开「网络设置」，将「公网出站」设为阻止，在允许列表写入需要访问的域名或 IPv4 地址。使用默认 DNS 例外时，可以访问 `8.8.8.8`。采用其他 IPv4 DNS 服务器时，填写自定义地址，沙箱通过 `/etc/resolv.conf` 使用它。
+
+用 JavaScript SDK 创建同样的沙箱：
+
+```typescript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('debian', {
+  allowInternetAccess: false,
+  network: {
+    allowOut: ['api.example.com'],
+    allowPublicTraffic: false,
+  },
+})
+```
+
+直接使用 `POST /v2/sandboxes` 时，替换为 `"templateID": "debian"` 和 `"allow_internet_access": false`，保留 `network` 中的字段。 [OpenAPI 规格](/docs/openapi.yaml)
+
+| 字段 | 作用 |
+| --- | --- |
+| `allowOut` | 允许的 IPv4 地址、CIDR 网段或域名 |
+| `denyOut` | 拒绝的 IPv4 地址或 CIDR 网段。项目允许项优先于项目拒绝项 |
+| `dnsServers` | 域名规则使用的 IPv4 DNS 例外。设为 `[]` 可清空 |
+| `network.rules` | 给指定域名的 HTTPS 请求加上头部，例如[注入项目密钥](/docs/sandbox/secrets) |
+
+按域名限制出站时，关闭公网出站，或将 `0.0.0.0/0` 放入拒绝列表。流量仍受平台的受保护地址规则约束。
+
+## 更新运行中的沙箱
+
+在沙箱详情打开「配置 → 网络 → 编辑出站规则」。保存会更新现有实例的公网出站、允许和拒绝地址、DNS 例外，并保留该实例已有的请求头规则。需要项目写入权限。
+
+原生接口使用 `PUT /sandboxes/{sandboxID}/network`，把 `allowOut`、`denyOut`、`dnsServers`、`allow_internet_access` 放在请求最外层。该接口可以替换整组出站配置，提交时带上仍需使用的代理和请求头规则。 [OpenAPI 规格](/docs/openapi.yaml)
+
+## 从外面访问沙箱应用
+
+`allowPublicTraffic: false` 要求访问者提供沙箱流量令牌。是否可开启公开访问由部署决定。
+
+- `exposeLocalhostPorts` 控制代理能否连接只监听 `127.0.0.1` 的服务。
+- `maskRequestHost` 覆盖转发给应用的 `Host` 请求头，可用 `${PORT}` 引用目标端口号。
+- `httpsPorts` 指定代理用 HTTPS 连接的沙箱端口。
+
+[浏览器连接与端口预览](/docs/sandbox/access#预览-http-服务)包含地址和认证示例。

@@ -1,0 +1,33 @@
+---
+title: 持久卷
+description: 查看持久卷的适用范围，使用 E2B SDK 在创建沙箱时挂载共享文件。
+---
+
+持久卷是绑定到项目的独立存储。沙箱关闭后卷里的文件仍在，可以在下一台沙箱启动时挂载同一个卷。挂载功能需要当前部署配置共享存储。
+
+## 创建并挂载
+
+按 [SDK 接入指南](/docs/sandbox/sdk)配置 API 地址和凭证，然后用 E2B SDK 创建一个卷。示例把项目的 `workspace-data` 卷挂在沙箱的 `/mnt/workspace` 下。
+
+```typescript
+import { Sandbox, Volume } from 'e2b'
+
+const volume = await Volume.create('workspace-data')
+const sandbox = await Sandbox.create('debian', {
+  volumeMounts: { '/mnt/workspace': volume },
+})
+try {
+  await sandbox.commands.run("printf '%s' ready > /mnt/workspace/status")
+  console.log(await sandbox.files.read('/mnt/workspace/status'))
+} finally {
+  await sandbox.kill()
+}
+```
+
+后续实例可在 `volumeMounts` 中填入同一个卷名。控制台在沙箱详情的「配置」标签显示已挂载的卷名和路径。
+
+## 查找或清理卷
+
+通过 SDK 的 `Volume.list()` 或 `GET /volumes` 查询项目的卷。先备份数据，确认使用该卷的实例已关闭，再用 `Volume.destroy(volumeId)` 删除卷。删除会移除卷里的数据。 [OpenAPI 规格](/docs/openapi.yaml)
+
+沙箱快照记录沙箱自己的磁盘。使用已挂载卷时，按[快照指南](/docs/sandbox/snapshots)选择文件系统模式，并单独管理卷中的数据。

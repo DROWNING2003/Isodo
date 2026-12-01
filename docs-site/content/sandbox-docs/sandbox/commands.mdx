@@ -1,0 +1,53 @@
+---
+title: 命令和交互式终端
+description: 执行命令、实时读取输出，在后台运行进程或连接交互式终端。
+---
+
+先按 [SDK 接入指南](/docs/sandbox/sdk)配置 E2B 客户端。以下 JavaScript 示例假定已有一个运行中的 `sandbox`。
+
+## 执行一条命令
+
+```typescript
+const result = await sandbox.commands.run('printf "%s\n" "$APP_MODE"', {
+  cwd: '/tmp',
+  envs: { APP_MODE: 'test' },
+  timeoutMs: 10_000,
+})
+console.log(result.stdout, result.exitCode)
+```
+
+用 `cwd` 指定工作目录，用 `envs` 设置这次命令需要的变量。命令以非零状态退出时，SDK 抛出 `CommandExitError`，可从中读取退出码和标准错误。需要执行用户输入时，把它作为参数传给自己的脚本或从文件读取，避免直接拼入 shell 命令。
+
+## 在后台执行并读取实时输出
+
+```typescript
+const job = await sandbox.commands.run(
+  'for step in 1 2 3; do echo "step $step"; sleep 1; done',
+  {
+    background: true,
+    onStdout: (text) => { process.stdout.write(text) },
+    onStderr: (text) => { process.stderr.write(text) },
+  },
+)
+console.log('PID', job.pid)
+await job.wait()
+```
+
+保留沙箱 ID 和 PID，可以连接同一实例后调用 `sandbox.commands.connect(pid, { onStdout, onStderr })` 继续接收输出。用 `job.kill()` 结束该进程。沙箱到期时，根据[生命周期设置](/docs/sandbox/lifecycle)暂停或关闭整台沙箱。
+
+## 连接交互式终端
+
+从终端运行 `e2b sandbox connect "$id"`，或在控制台打开沙箱的「终端」标签。交互式程序需要 PTY，例如 Bash、Vim 和 Codex。自建终端可用 SDK 创建 PTY 并转发输入输出。
+
+```typescript
+const terminal = await sandbox.pty.create({
+  cols: 100,
+  rows: 28,
+  onData: (bytes) => { process.stdout.write(bytes) },
+})
+
+await sandbox.pty.sendInput(terminal.pid, new TextEncoder().encode('pwd\rexit\r'))
+await terminal.wait()
+```
+
+离开浏览器后重新连接终端，见[浏览器连接](/docs/sandbox/access)。

@@ -13,6 +13,8 @@ description: 从常用 Linux 镜像构建项目自己的可复用模板。
 
 镜像需要有 `linux/arm64` 版本。Python 预设适合脚本任务，可在构建阶段用 `pip` 加入依赖。Node.js 预设适合 Web 服务，可在启动后通过[端口预览](/docs/sandbox/access)访问。Ubuntu 预设提供通用 Linux 用户空间。
 
+这三个预设均已在 Isodo 上构建并启动。Python 和 Node.js 预设可通过 E2B SDK 的 `commands.run()` 执行代码。E2B 的 `code-interpreter-v1` 还包含 Jupyter 和解释器服务，`desktop` 则包含图形桌面。当前平台的预设覆盖表中的命令行环境。 [E2B Code Interpreter 模板](https://github.com/e2b-dev/code-interpreter/tree/main/template) · [E2B Desktop](https://github.com/e2b-dev/desktop)
+
 ## 用 SDK 构建 Python 模板
 
 先按 [SDK 指南](/docs/sandbox/sdk)设置 API 地址和项目凭证。

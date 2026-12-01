@@ -72,3 +72,7 @@ await Template.removeTags('agent-linux', 'stable')
 ```
 
 如果已在一个运行中的沙箱里准备好状态，可以直接[保存快照](/docs/sandbox/snapshots)。
+
+## 重建与缓存
+
+将依赖安装放在复制项目源代码之前，可以在应用代码变化时复用更早的构建层。用 OCI 镜像构建时，可用 `@sha256:…` 固定基础镜像版本。排查缓存影响时，用 `Template.build(template, name, { skipCache: true })` 提交干净构建，并在「构建历史」核对实际使用的镜像和失败步骤。

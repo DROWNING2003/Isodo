@@ -16,7 +16,7 @@ description: 管理项目密钥，查看 Isodo 的 E2B 兼容 HTTP 接口。
 控制面入口是 `https://api.drowning.top`。设置好项目密钥后，用下面的命令查询运行实例。
 
 ```bash
-curl -fsS 'https://api.drowning.top/v2/sandboxes?state=running&limit=10' \
+curl --http2 -fsS 'https://api.drowning.top/v2/sandboxes?state=running&limit=10' \
   -H "X-API-Key: ${E2B_API_KEY}"
 ```
 
@@ -33,10 +33,13 @@ curl -fsS 'https://api.drowning.top/v2/sandboxes?state=running&limit=10' \
 | 暂停 | `POST /sandboxes/{sandboxID}/pause` |
 | 终止 | `DELETE /sandboxes/{sandboxID}` |
 | 列出平台模板 | `GET /default-templates` |
+| 构建项目模板 | `POST /v3/templates`，再调用 `POST /v2/templates/{templateID}/builds/{buildID}` |
 | 创建快照 | `POST /sandboxes/{sandboxID}/snapshots` |
 | 列出快照 | `GET /snapshots` |
 | 查询指标 | `GET /sandboxes/{sandboxID}/metrics` |
 | 查询日志 | `GET /v2/sandboxes/{sandboxID}/logs` |
 | 查询项目沙箱事件 | `GET /events/sandboxes` |
+| 创建和列出项目密钥 | `POST /secrets`、`GET /secrets` |
+| 查询项目持久卷 | `GET /volumes` |
 
 [查看 OpenAPI 规格](/docs/openapi.yaml)可核对完整请求参数、响应和错误结构。针对实际返回的错误，可参照[排查问题](/docs/sandbox/troubleshooting)。

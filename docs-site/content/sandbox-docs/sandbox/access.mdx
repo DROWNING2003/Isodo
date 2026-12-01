@@ -1,6 +1,6 @@
 ---
-title: 终端、文件和端口
-description: 连接交互式终端、读取文件和访问沙箱里的 HTTP 服务。
+title: 浏览器连接与端口预览
+description: 从控制台连接正在运行的沙箱，访问其中的 HTTP 服务。
 ---
 
 ## 执行命令和交互式终端
@@ -11,11 +11,15 @@ description: 连接交互式终端、读取文件和访问沙箱里的 HTTP 服�
 - 进入交互式终端，用 `e2b sandbox connect "$id"`。终端可传入按键、改变大小和运行需要交互的程序。
 - 从自己的应用管理伪终端，用 SDK 的 `sandbox.pty`。连接既有 PTY 时使用同一个沙箱和进程标识。
 
+[命令和交互式终端](/docs/sandbox/commands)提供后台进程和实时输出示例。
+
 ## 读写文件
 
 打开[沙箱管理](/console#sandboxes)，点击运行中的沙箱，再打开「文件系统」。可进入子目录、新建文件夹、上传、下载、重命名和删除。文件操作要求当前账号有项目写入权限，单次上传请求大小上限为 64 MiB。
 
 JavaScript SDK 的 `sandbox.files.write(path, data)` 和 `sandbox.files.read(path)` 操作客体文件。用 `sandbox.files.list(path)` 获取目录内容。SDK 会自动为文件与进程请求附上客体访问凭据。文件跨重启保留的范围由[暂停和快照模式](/docs/sandbox/lifecycle#暂停与恢复)决定。
+
+[文件与目录](/docs/sandbox/filesystem)提供上传、下载和归档的完整流程。
 
 ### 分享文件链接
 
@@ -58,40 +62,10 @@ console.log(response.status)
 
 `E2B_API_KEY` 用于管理项目资源，应用端口使用这个沙箱专用的流量令牌。访问失败时先查看 `502` 的具体错误信息，然后确认沙箱仍在运行、应用监听的是同一个端口。
 
-## 创建沙箱时设置网络
-
-打开「快速创建」，展开「网络设置」。公网出站控制沙箱能访问哪些地址，公开访问控制外部请求是否需要流量令牌。 [快速创建](/console#create)
-
-- **出站地址。** 允许列表 `allowOut` 接受 IPv4、CIDR 网段和域名，拒绝列表 `denyOut` 接受 IPv4 和 CIDR。两者重叠时优先允许。按域名放行前，要关闭公网出站，或在拒绝列表中加入 `0.0.0.0/0`。
-- **域名规则 DNS。** `allowOut` 含域名时，`dnsServers` 用来放行沙箱访问指定的 IPv4 DNS 服务器。使用默认设置会放行 `8.8.8.8`，选择「不添加 DNS 例外」会发送 `[]`。沙箱通过 `/etc/resolv.conf` 选择 DNS 服务器。
-- **公开访问与本地端口转发。** `allowPublicTraffic: false` 要求流量令牌。平台策略决定是否允许开启公开访问。Isodo 提供 `exposeLocalhostPorts`，用来控制代理是否能连接沙箱内只监听 `127.0.0.1` 的服务。
-- **请求 Host 与 HTTPS 端口。** `maskRequestHost` 覆盖代理转发给应用的 `Host`，可用 `${PORT}` 引用请求中的沙箱端口。`httpsPorts` 指定代理通过 HTTPS 连接哪些沙箱端口。
-
-使用 `POST /v2/sandboxes` 提交配置。 [OpenAPI 规格](/docs/openapi.yaml)
-
-```json
-{
-  "templateID": "debian",
-  "allow_internet_access": false,
-  "network": {
-    "allowPublicTraffic": false,
-    "exposeLocalhostPorts": false,
-    "allowOut": ["192.0.2.10", "api.example.com"],
-    "dnsServers": ["198.51.100.53"],
-    "maskRequestHost": "app.example.com",
-    "httpsPorts": [8443]
-  }
-}
-```
-
 ## 查看网络和挂载配置
 
 在[沙箱管理](/console#sandboxes)点开实例，再选择详情的「配置」标签。可查看公网出站、公开访问、允许或拒绝的目的地址，以及沙箱端口的 HTTPS 设置。已挂载持久卷时，这里也会列出卷名和沙箱内的挂载路径。公开访问开关表示入口对访问令牌的要求，应用仍需在对应端口运行。
 
 接口 `GET /sandboxes/{sandboxID}` 返回同一实例的配置。`allowInternetAccess` 缺省或为 `null` 表示未显式设置，`network` 提供网络参数，`volumeMounts` 中每项的 `name` 和 `path` 分别是卷名和沙箱内路径。 [接口参考](/docs/sandbox/api)
 
-## 更新运行中沙箱的出站规则
-
-在运行中的沙箱打开「配置 → 网络 → 编辑出站规则」。保存会立即更新同一个沙箱的公网出站、允许和拒绝地址、DNS 例外。控制台会保留已有出站代理和请求头规则。此操作需要项目写入权限。
-
-使用 SDK 或 HTTP API 时，可向 `PUT /sandboxes/{sandboxID}/network` 提交出站策略。`allowOut`、`denyOut`、`dnsServers` 和 `allow_internet_access` 写在请求最外层。原生接口可以替换整组出站配置，提交时带上要保留的代理和请求头规则。 [OpenAPI 规格](/docs/openapi.yaml)
+创建时或运行中修改规则，见[网络与出站策略](/docs/sandbox/network)。
