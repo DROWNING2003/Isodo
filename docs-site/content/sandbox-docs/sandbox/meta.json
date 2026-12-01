@@ -7,6 +7,7 @@
     "console",
     "cli",
     "sdk",
+    "migrate-from-e2b",
     "serve-http",
     "---运行沙箱---",
     "lifecycle",

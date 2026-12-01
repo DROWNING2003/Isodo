@@ -1,0 +1,43 @@
+---
+title: 从 E2B 迁移
+description: 用现有 E2B SDK 或 CLI 连接 Isodo，并检查模板、凭据和沙箱的运行行为。
+---
+
+已有 E2B 应用时，从 Isodo 控制台新建一个项目 API 密钥。保留应用里调用 `Sandbox.create()`、执行命令和读写文件的代码，先换连接配置并跑一次最小验证。
+
+## 连接 Isodo 项目
+
+打开[项目设置](/console#settings)，核对工作区和项目 ID。进入「API 密钥」，为应用创建凭据。把下面的配置放到运行 SDK 或 CLI 的环境，API 密钥从应用现有的密钥管理服务注入。
+
+| 变量 | 值或用法 |
+| --- | --- |
+| `E2B_API_URL` | `https://api.drowning.top` |
+| `E2B_HTTP_VERSION` | `2` |
+| `E2B_API_KEY` | 控制台生成的 Isodo 项目 API 密钥 |
+| `E2B_SANDBOX_URL` | 终端或文件连接需要共享入口时，设置为 `https://api.drowning.top/envd` |
+
+如果代码里显式传过 API 地址或密钥，也要替换那处配置。原版 CLI 通过项目 API 密钥访问。要用 Isodo 账号交互登录，可使用 `isodo auth login`。 [CLI 配置](/docs/sandbox/cli) · [SDK 示例](/docs/sandbox/sdk)
+
+## 检查模板和沙箱
+
+| 原应用使用的资源 | 迁移操作 |
+| --- | --- |
+| `base`、`debian` 等基础环境 | 在[默认模板](/console#templates)确认别名和资源规格。Isodo 的 `base` 指向 Alpine，依赖 `apt` 或 glibc 的程序先用 `debian` |
+| 通过 `Template.build()` 构建的模板 | 用原构建脚本在 Isodo 重新构建，核对镜像支持 `linux/arm64`，再更新应用里的模板 ID 或别名 |
+| 正在运行的沙箱、快照和卷 | 在原环境导出所需的数据，到 Isodo 后创建新沙箱或卷，再导入数据 |
+| 通过请求注入使用的第三方凭据 | 在 Isodo 的项目里新建密钥，并让 `network.rules` 引用该密钥名称 |
+| `code-interpreter-v1` 或 E2B Desktop | 检查应用需要的运行时服务。通用 Python 模板可以通过 `commands.run()` 执行脚本，解释器和桌面 SDK 需要各自的客体服务 |
+
+模板构建记录、沙箱 ID 和项目密钥由各自部署生成。 [模板和版本](/docs/sandbox/templates) · [导入文件](/docs/sandbox/filesystem) · [密钥注入](/docs/sandbox/secrets)
+
+## 用原版 CLI 验证
+
+在设置了上述环境变量的终端启动 Debian。连上后运行 `uname -m` 或 `cat /etc/os-release`，输入 `exit` 回到本地终端，再关闭实例。
+
+```bash
+id=$(e2b sandbox create debian --detach --timeout 300)
+e2b sandbox connect "$id"
+e2b sandbox kill "$id"
+```
+
+在控制台的[沙箱历史](/console#history)按 ID 查找这个实例。如果创建成功而终端连不上，先核对客体连接地址，再看[网络和鉴权排查](/docs/sandbox/troubleshooting)。

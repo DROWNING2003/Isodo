@@ -21,6 +21,8 @@ description: 根据任务选择默认模板，或从现有模板和公开镜像�
 | `lua-5-4` | Lua 脚本和轻量任务 | `lua5.4 -e 'print(2 + 3)'` |
 | `debian-sqlite` | 查询本地 SQLite 文件和运行 SQL 脚本 | `sqlite3 :memory: 'select 2 + 3;'` |
 | `debian-redis` | 在沙箱内测试 Redis 缓存和键值存储 | `redis-server --version` |
+| `debian-devtools` | Git、ripgrep 和 jq，适合检查代码仓库和处理 JSON | `git --version && rg --version && jq --version` |
+| `nginx-static` | 自带静态站点，在沙箱启动后监听 8080 | `curl -fsS http://127.0.0.1:8080/` |
 | `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
 | `android-apk-tools` | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
 | `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
@@ -47,6 +49,16 @@ redis-cli -s "$socket" shutdown nosave
 ```
 
 读回的值为 `ready`。示例关闭了持久化，适合一次性测试。
+
+## 预览 NGINX 静态页
+
+在「模板 → 默认模板」搜索 `nginx-static`，点「创建沙箱」。在沙箱详情的「终端」运行下列命令，确认服务返回 NGINX 欢迎页。
+
+```bash
+curl -fsS http://127.0.0.1:8080/
+```
+
+从沙箱外访问时，在「配置 → 端口预览」填 `8080`。默认使用沙箱的流量令牌，可以复制请求命令。启用公开访问后才可直接在浏览器打开预览地址。 [端口预览](/docs/sandbox/access)
 
 ## 构建项目模板
 
