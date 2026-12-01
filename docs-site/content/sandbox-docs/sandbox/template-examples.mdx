@@ -1,19 +1,39 @@
 ---
-title: Python、Node.js 和 Ubuntu 模板
-description: 从常用 Linux 镜像构建项目自己的可复用模板。
+title: 默认模板与选型
+description: 选择现成的 Linux、Python、Node.js 或 MCP 环境，并从公开镜像派生自己的模板。
 ---
 
-打开[模板](/console#templates) →「新建模板」，选一个构建预设，确认名称后点击「开始构建」。在构建历史看到「就绪」后，即可用该模板启动沙箱。
+## 直接启动默认模板
 
-| 预设 | 基础镜像 | 启动后的验证命令 |
+打开[模板](/console#templates) →「默认模板」，选中一行的「创建沙箱」。从程序启动时，将表中的别名传给 `Sandbox.create()`。
+
+| 模板别名 | 适用场景 | 启动后的验证命令 |
 | --- | --- | --- |
-| Python 3.12 | `python:3.12-slim-bookworm` | `python --version` |
-| Node.js 22 | `node:22-bookworm-slim` | `node --version` |
-| Ubuntu 24.04 | `ubuntu:24.04` | `cat /etc/os-release` |
+| `debian` | 常用 Linux 工具、Shell 和 apt 软件包 | `cat /etc/os-release` |
+| `alpine`（也可用 `base`） | 轻量 Shell 任务和 apk 软件包 | `cat /etc/alpine-release` |
+| `python-3-12` | Python 脚本与 pip 依赖 | `python --version` |
+| `node-22` | JavaScript 脚本与 Web 服务 | `node --version` |
+| `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
+| `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
 
-镜像需要有 `linux/arm64` 版本。Python 预设适合脚本任务，可在构建阶段用 `pip` 加入依赖。Node.js 预设适合 Web 服务，可在启动后通过[端口预览](/docs/sandbox/access)访问。Ubuntu 预设提供通用 Linux 用户空间。
+平台模板和资源规格以控制台实时列表为准。按[接入配置](/docs/sandbox/cli#原版-e2b-cli)设置环境变量后，也可以在终端查询列表并启动。
 
-这三个预设均已在 Isodo 上构建并启动。Python 和 Node.js 预设可通过 E2B SDK 的 `commands.run()` 执行代码。E2B 的 `code-interpreter-v1` 还包含 Jupyter 和解释器服务，`desktop` 则包含图形桌面。当前平台的预设覆盖表中的命令行环境。 [E2B Code Interpreter 模板](https://github.com/e2b-dev/code-interpreter/tree/main/template) · [E2B Desktop](https://github.com/e2b-dev/desktop)
+```bash
+curl --http2 -fsS "$E2B_API_URL/default-templates" -H "X-API-Key: $E2B_API_KEY"
+e2b sandbox create python-3-12 --detach
+```
+
+## 构建项目模板
+
+打开「模板」→「新建模板」，选择构建预设，填写自己的名称和安装命令，再点击「开始构建」。
+
+| 构建预设 | 基础镜像 |
+| --- | --- |
+| Python 3.12 | `python:3.12-slim-bookworm` |
+| Node.js 22 | `node:22-bookworm-slim` |
+| Ubuntu 24.04 | `ubuntu:24.04` |
+
+镜像需要有 `linux/arm64` 版本。Isodo 的 Python 模板预装 Python 和 pip。E2B 的 `code-interpreter-v1` 还定义了 Jupyter 和解释器服务，`desktop` 预装图形桌面，需要单独构建和验证。 [E2B Code Interpreter 源码](https://github.com/e2b-dev/code-interpreter) · [E2B Desktop](https://github.com/e2b-dev/desktop)
 
 ## 用 SDK 构建 Python 模板
 
@@ -22,10 +42,11 @@ description: 从常用 Linux 镜像构建项目自己的可复用模板。
 ```javascript
 import { Sandbox, Template } from 'e2b'
 
-await Template.build(Template().fromImage('python:3.12-slim-bookworm'), 'python-3-12')
-const sandbox = await Sandbox.create('python-3-12')
+const template = Template().fromTemplate('python-3-12').runCmd('python -m pip install httpx')
+await Template.build(template, 'my-python')
+const sandbox = await Sandbox.create('my-python')
 try {
-  console.log((await sandbox.commands.run('python --version')).stdout)
+  console.log((await sandbox.commands.run('python -c "import httpx; print(httpx.__version__)"')).stdout)
 } finally {
   await sandbox.kill()
 }

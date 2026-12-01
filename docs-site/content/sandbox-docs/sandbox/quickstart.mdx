@@ -14,20 +14,22 @@ description: 登录 Isodo 控制台，启动一个 Debian 沙箱并连接终端�
 3. 如需传入配置，展开「元数据与环境变量」。点「添加元数据」可填写 `workload` 和 `quickstart`，点「添加环境变量」可填写 `APP_MODE` 和 `test`。命令预览和复制的命令用 `REPLACE_ME` 表示环境变量的值。
 4. 点击「创建沙箱」。在成功提示里点「查看沙箱」，确认状态为「运行中」，复制沙箱 ID。若填过元数据，可在详情的「元数据」标签查看。
 
-`alpine` 也可以作为起点。要安装依赖的项目可以在[模板](/docs/sandbox/templates)页准备自己的启动环境。
+需要开箱即用的 Python 或 Node.js 时，可以选 `python-3-12` 或 `node-22`。其他环境见[默认模板与选型](/docs/sandbox/template-examples)。
 
 如果沙箱需要访问 OpenAI 或其他要求凭证的 HTTPS 服务，在创建前配置[密钥注入](/docs/sandbox/secrets)。
 
 ## 3. 在终端验证
 
-在[API 密钥](/console#keys)创建并保存用于连接 Isodo 的 API Key，按[命令行](/docs/sandbox/cli)的步骤安装和配置 E2B CLI。通过刚才复制的沙箱 ID 连接。
+在沙箱详情打开「终端」，点「连接终端」。运行 `cat /etc/os-release` 查看系统版本。如果创建时填了 `APP_MODE`，运行 `printenv APP_MODE`，输出应为 `test`。浏览器终端使用当前登录会话。
+
+如果要从本机终端连接，先按[命令行指南](/docs/sandbox/cli)设置项目 API 密钥和接入地址，再输入刚才复制的沙箱 ID。
 
 ```bash
 read -r -p '沙箱 ID: ' SANDBOX_ID
 e2b sandbox connect "$SANDBOX_ID"
 ```
 
-进入终端后，运行 `cat /etc/os-release` 或 `ls`。如果创建时填了 `APP_MODE`，可运行 `printenv APP_MODE`，输出应为 `test`。用 `exit` 离开终端。
+用 `exit` 离开终端。只想暂时断开浏览器连接时，可以点「断开」，之后再连回原有终端。
 
 ## 4. 结束或保留环境
 
