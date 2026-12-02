@@ -8,11 +8,13 @@ description: 了解当前沙箱的 Android 运行能力和构建工具限制。
 | 需求 | 当前情况 |
 | --- | --- |
 | 运行带硬件加速的 Android Emulator | 当前沙箱缺少所需的 KVM 设备 |
-| 运行 ReDroid 等 Android 容器 | 当前客体缺少 Binder 驱动和设备 |
+| 运行 ReDroid 等 Android 容器 | 当前沙箱内核没有为 Android 提供 Binder 设备，系统服务无法启动 |
 | 打包 APK | 已用 Debian 的 ARM64 `aapt` 打包并检查一个无代码的 APK。完整 Gradle 工程、签名与安装仍需验证 |
 | 纯软件模拟 | 当前环境尚未验证 |
 
-如需确认自己的运行环境，在[沙箱终端](/docs/sandbox/access)执行下列命令。Linux 上的 Android Emulator 通过 KVM 实现硬件加速，ReDroid 则依赖客体内核提供 Binder。 [Android Emulator 加速文档](https://developer.android.com/studio/run/emulator-acceleration) · [ReDroid 部署要求](https://github.com/remote-android/redroid-doc/tree/master/deploy)
+Binder 是 Android 应用和系统服务互相传消息的机制。ReDroid 里的进程和沙箱共用 Linux 内核，所以内核要有 Binder 驱动，容器也要能打开 `/dev/binder` 等设备。安装模板里的软件包无法补齐内核驱动。APK 打包和[控制台 Linux 桌面](/docs/sandbox/console#在浏览器打开-linux-桌面)都可以使用现有的 Linux 客体。 [Android Binder](https://source.android.com/docs/core/architecture/ipc/binder-overview) · [ReDroid 部署要求](https://github.com/remote-android/redroid-doc/tree/master/deploy)
+
+如需确认运行环境，在[沙箱终端](/docs/sandbox/access)执行下列命令。`/dev/kvm` 用于加速 Android Emulator，Binder 用于运行共享沙箱内核的 ReDroid。 [Android Emulator 加速文档](https://developer.android.com/studio/run/emulator-acceleration)
 
 ```bash
 uname -m
