@@ -5,16 +5,16 @@ description: 根据任务选择默认模板，或从现有模板和公开镜像�
 
 ## 直接启动默认模板
 
-打开[模板](/console#templates) →「默认模板」，选中一行的「创建沙箱」。从程序启动时，将表中的别名传给 `Sandbox.create()`。
+打开[模板](/console#templates)，默认打开「默认模板」。可以按名称或用途搜索，点一行的「创建沙箱」，也可以通过下表的链接打开已选好模板的创建页。从程序启动时，将同一个别名传给 `Sandbox.create()`。
 
 | 模板别名 | 适用场景 | 启动后的验证命令 |
 | --- | --- | --- |
-| `debian` | 常用 Linux 工具、Shell 和 apt 软件包 | `cat /etc/os-release` |
+| [`debian`](/console#create?template=debian) | 常用 Linux 工具、Shell 和 apt 软件包 | `cat /etc/os-release` |
 | `alpine`（也可用 `base`） | 轻量 Shell 任务和 apk 软件包 | `cat /etc/alpine-release` |
-| `python-3-12` | Python 脚本与 pip 依赖 | `python --version` |
+| [`python-3-12`](/console#create?template=python-3-12) | Python 脚本与 pip 依赖 | `python --version` |
 | `python-data-3-12` | Python 3.12 和 NumPy，适合矩阵计算和 CSV 数据处理 | `python -c "import numpy; print(numpy.__version__)"` |
 | `python-web-3-12` | Python 3.12、FastAPI 和 Uvicorn，适合运行 HTTP 服务 | `python -m uvicorn --version` |
-| `node-22` | JavaScript 脚本与 Web 服务 | `node --version` |
+| [`node-22`](/console#create?template=node-22) | JavaScript 脚本与 Web 服务 | `node --version` |
 | `node-typescript-22` | 编译 TypeScript，使用 Node.js 22 执行输出 | `tsc --version` |
 | `ruby-3-4` | Ruby 脚本、Gem 依赖 | `ruby --version` |
 | `php-8-4` | PHP 脚本和开发，预装 PHP CLI | `php --version` |
@@ -24,7 +24,7 @@ description: 根据任务选择默认模板，或从现有模板和公开镜像�
 | `debian-devtools` | Git、ripgrep 和 jq，适合检查代码仓库和处理 JSON | `git --version && rg --version && jq --version` |
 | `nginx-static` | 自带静态站点，在沙箱启动后监听 8080 | `curl -fsS http://127.0.0.1:8080/` |
 | `ubuntu-24-04` | Ubuntu 24.04 LTS 与 apt 软件包 | `grep VERSION_ID /etc/os-release` |
-| `android-apk-tools` | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
+| [`android-apk-tools`](/console#create?template=android-apk-tools) | 安装了 `aapt` 和 Android 框架资源的 APK 打包环境 | `aapt version` |
 | `mcp-gateway` | 通过 [MCP 网关](/docs/sandbox/mcp)连接外部工具 | 按 MCP 指南验证网关连接 |
 
 平台模板和资源规格以控制台实时列表为准。按[接入配置](/docs/sandbox/cli#原版-e2b-cli)设置环境变量后，也可以在终端查询列表并启动。
@@ -62,7 +62,7 @@ curl -fsS http://127.0.0.1:8080/
 
 ## 构建项目模板
 
-打开「模板」→「新建模板」，选择构建预设，填写自己的名称和安装命令，再点击「开始构建」。
+打开「模板」→「新建模板」，选择构建预设，填写自己的名称和安装命令，再点击「开始构建」。提交后可在「项目模板」中查看构建历史和管理标签。
 
 | 构建预设 | 基础镜像 |
 | --- | --- |

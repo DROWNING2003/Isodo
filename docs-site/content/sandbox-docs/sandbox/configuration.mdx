@@ -1,0 +1,43 @@
+---
+title: 环境变量与元数据
+description: 配置程序、标记沙箱，以及选择适合第三方凭据的注入方式。
+---
+
+| 你想做什么 | 使用 | 例子 |
+| --- | --- | --- |
+| 配置沙箱里的程序 | 环境变量 | `APP_MODE=test` |
+| 在控制台和 API 里识别一个沙箱 | 元数据 | `workload=report-generation` |
+| 让沙箱访问需要凭据的 HTTPS 服务 | [项目密钥与注入](/docs/sandbox/secrets) | OpenAI API Key |
+
+## 在控制台配置
+
+登录后打开[快速创建](/console#create)。在「环境变量」添加 `APP_MODE`，值填写 `test`。展开「元数据」并添加 `workload=report-generation`。
+
+创建后在沙箱详情的「终端」运行 `printenv APP_MODE`，预期输出 `test`。在「元数据」标签查看 `workload`。项目成员可以从控制台读取元数据，沙箱内的进程可以读取环境变量。
+
+## 用 SDK 配置
+
+创建沙箱时设置 `envs` 和 `metadata`。需要为某次命令临时传值时，在 `commands.run` 的选项中使用 `envs`。
+
+```typescript
+import { Sandbox } from 'e2b'
+
+const sandbox = await Sandbox.create('debian', {
+  envs: { APP_MODE: 'test' },
+  metadata: { workload: 'report-generation' },
+})
+try {
+  console.log((await sandbox.commands.run('printenv APP_MODE')).stdout.trim()) // test
+  const run = await sandbox.commands.run('printenv APP_MODE', { envs: { APP_MODE: 'debug' } })
+  console.log(run.stdout.trim()) // debug
+  console.log((await sandbox.commands.run('printenv APP_MODE')).stdout.trim()) // test
+} finally {
+  await sandbox.kill()
+}
+```
+
+Python 同样使用 `Sandbox.create('debian', envs={...}, metadata={...})`。直接调用 HTTP API 时使用 `POST /v2/sandboxes`，请求体字段为 `envVars` 和 `metadata`。 [SDK 配置](/docs/sandbox/sdk) · [OpenAPI 规格](/docs/openapi.yaml)
+
+## 选择注入方式
+
+应用必须读取变量时，可以使用「环境变量」。运行在沙箱内的代码能读到这些值。对于 OpenAI、Anthropic 等固定域名的 HTTPS API，可用「密钥注入」保存真实凭据，只在发往该服务的请求中填充密钥。[密钥注入指南](/docs/sandbox/secrets)提供创建、验证、轮换和删除步骤。

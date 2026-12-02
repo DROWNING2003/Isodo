@@ -15,6 +15,7 @@
     "filesystem",
     "access",
     "network",
+    "configuration",
     "secrets",
     "monitoring",
     "quotas",
