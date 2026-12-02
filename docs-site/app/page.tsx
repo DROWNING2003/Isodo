@@ -1,8 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Braces, Terminal } from 'lucide-react';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { LandingMascot } from '@/components/landing-mascot';
 import { baseOptions, githubUrl } from '@/lib/layout.shared';
 
 export default function Home() {
@@ -25,7 +25,7 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            <Image className="mx-auto h-auto w-40 rounded-[22%] sm:w-64" src="/isodo-mascot.png" width={342} height={316} alt="" unoptimized preload />
+            <LandingMascot />
           </div>
           <section className="border-t py-10" aria-label="开始使用">
             <Cards className="lg:grid-cols-3">
