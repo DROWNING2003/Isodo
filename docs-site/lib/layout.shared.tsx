@@ -1,6 +1,8 @@
 import { BookOpen, Braces, LayoutDashboard } from 'lucide-react';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 
+export const githubUrl = 'https://github.com/DROWNING2003/Isodo';
+
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
@@ -11,7 +13,7 @@ export function baseOptions(): BaseLayoutProps {
         </span>
       ),
     },
-    githubUrl: 'https://github.com/DROWNING2003/Isodo',
+    githubUrl,
     links: [
       { icon: <BookOpen />, text: '文档', url: '/docs', active: 'nested-url' },
       { icon: <Braces />, text: 'API 参考', url: '/docs/sandbox/api', active: 'url' },
