@@ -37,6 +37,12 @@ curl -fsS https://api.drowning.top/health
 
 [验证注入](/docs/sandbox/secrets#验证-openai-请求) · [TLS 与网络](/docs/sandbox/network)
 
+## 控制台找不到想用的模板
+
+- 在「模板」打开「默认模板」，按公开别名搜索，例如 `python-3-12`。在列表点「创建沙箱」会带上这条模板的 ID。 [默认模板与选型](/docs/sandbox/template-examples)
+- 自建模板在「项目模板」。打开构建历史，等构建显示成功后，从该构建创建沙箱。如果失败，可以在同一处查看失败步骤。 [构建日志和版本](/docs/sandbox/templates)
+- `android-apk-tools` 可用于打包 APK。安装后的应用测试需要 Android 真机或独立的模拟器节点。 [Android APK 打包](/docs/sandbox/android)
+
 ## 在控制台确认当前状态
 
 打开[沙箱管理](/console#sandboxes)，核对项目、状态和 ID，再用[监控、日志与历史](/docs/sandbox/monitoring)查看事件。排查时保留时间、沙箱 ID、HTTP 状态和错误体中的 `error_code`。分享输出时删去 API 密钥和沙箱访问令牌。

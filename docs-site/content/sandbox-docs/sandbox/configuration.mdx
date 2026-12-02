@@ -1,7 +1,28 @@
 ---
-title: 环境变量与元数据
-description: 配置程序、标记沙箱，以及选择适合第三方凭据的注入方式。
+title: 沙箱创建参数
+description: 对照控制台、E2B SDK 和 HTTP 接口中的创建参数，设置运行时间、网络和环境变量。
 ---
+
+## 控制台、SDK 和 HTTP 参数对照
+
+控制台的[快速创建](/console#create)和程序调用使用同一套沙箱配置。下表的 HTTP 字段用于 `POST /v2/sandboxes`。右侧预览会根据当前配置生成 E2B CLI 或 HTTP 命令。
+
+| 控制台 | JavaScript SDK | HTTP 请求体 | 示例或默认值 |
+| --- | --- | --- | --- |
+| 模板 | `Sandbox.create(name, options)` 的第一个参数 | `templateID` | `debian`，也可用目录中的 ID，或用 `名称:标签` 固定构建版本 |
+| 运行时间 | `timeoutMs` | `timeout` | `300_000` 毫秒等于 `300` 秒 |
+| 到期关闭 / 完整暂停 | `lifecycle.onTimeout` | `autoPause` | 分别为 `kill` / `pause`，HTTP 使用 `false` / `true` |
+| 到期只保留文件系统 | 用右侧 HTTP 命令 | `autoPause: true`、`autoPauseMemory: false` | 恢复时从磁盘重新启动 |
+| 根据受授权的流量恢复 | `lifecycle.autoResume` | `autoResume.enabled` | 默认关闭，完整暂停才可开启 |
+| 暂停保留时长 | 用右侧 HTTP 命令 | `pausedRetentionSeconds` | 最短 `3600` 秒，留空则持续保留 |
+| 环境变量 | `envs` | `envVars` | `APP_MODE=test` |
+| 元数据 | `metadata` | `metadata` | `workload=report-generation` |
+| 公网出站 | `allowInternetAccess` | `allow_internet_access` | 关闭公网后，可用 `network.allowOut` 放行指定目标 |
+| 密钥注入 | `Secret.fill(name)` 随 `network.rules` 传入 | `network.rules` | 给 `api.openai.com` 的 HTTPS 请求添加 `Authorization` 头 |
+
+规格由模板决定。要调整 CPU 和内存，在[构建模板](/docs/sandbox/templates)时设定；并发和时间上限见[项目额度](/docs/sandbox/quotas)。暂停后的数据保留和恢复方式见[沙箱生命周期](/docs/sandbox/lifecycle)。
+
+## 环境变量、元数据和密钥
 
 | 你想做什么 | 使用 | 例子 |
 | --- | --- | --- |
